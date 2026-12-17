@@ -1,0 +1,34 @@
+---
+/* Página exibida quando o endereço não existe (bilíngue). */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { ROUTES, useTranslations } from '../i18n/ui';
+import { url } from '../lib/utils';
+
+const pt = useTranslations('pt');
+const en = useTranslations('en');
+---
+
+<BaseLayout lang="pt" title={`404 · ${pt('notFound.title')}`} noLangRedirect>
+  <div class="py-10 text-center">
+    <p class="font-serif text-7xl font-semibold text-accent-200">404</p>
+    <div class="mt-6 grid gap-8 sm:grid-cols-2 sm:text-left">
+      <div>
+        <h1 class="font-serif text-2xl font-semibold">{pt('notFound.title')}</h1>
+        <p class="mt-2 text-stone-600">{pt('notFound.text')}</p>
+        <a href={url(ROUTES.home.pt)} class="btn-primary mt-4">
+          <Icon name="left" class="size-4" />
+          {pt('notFound.back')}
+        </a>
+      </div>
+      <div lang="en">
+        <h2 class="font-serif text-2xl font-semibold">{en('notFound.title')}</h2>
+        <p class="mt-2 text-stone-600">{en('notFound.text')}</p>
+        <a href={url(ROUTES.home.en)} class="btn-outline mt-4">
+          <Icon name="left" class="size-4" />
+          {en('notFound.back')}
+        </a>
+      </div>
+    </div>
+  </div>
+</BaseLayout>

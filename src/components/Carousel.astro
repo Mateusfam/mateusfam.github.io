@@ -1,0 +1,304 @@
+---
+/**
+ * Galeria de fotos em carrossel.
+ * - Setas, miniaturas, teclado (← →) e deslizar o dedo no celular.
+ * - Clique na foto para ampliar (lightbox), com navegação e legenda.
+ * - Legendas no idioma da página.
+ */
+import Icon from './Icon.astro';
+import { useTranslations, type Lang } from '../i18n/ui';
+import { url } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+  photos: { src: string; caption: string }[];
+}
+
+const { lang } = Astro.props;
+const photos = Astro.props.photos.filter((p) => p.src);
+const t = useTranslations(lang);
+const total = photos.length;
+const many = total > 1;
+---
+
+{
+  total > 0 && (
+    <div
+      class="carousel"
+      data-carousel
+      role="group"
+      aria-roledescription={lang === 'pt' ? 'carrossel' : 'carousel'}
+      aria-label={t('carousel.label')}
+      data-label-slide={t('carousel.slide')}
+    >
+      <div class="relative">
+        <div class="carousel-viewport relative touch-pan-y overflow-hidden rounded-xl bg-stone-900 shadow-sm select-none">
+          <div class="carousel-track flex transition-transform duration-500 ease-out motion-reduce:transition-none">
+            {photos.map((p, i) => (
+              <div
+                class="carousel-slide w-full shrink-0"
+                role="group"
+                aria-roledescription="slide"
+                aria-label={t('carousel.slide', { n: i + 1, total })}
+                aria-hidden={i === 0 ? undefined : 'true'}
+                data-caption={p.caption}
+                data-src={url(p.src)}
+              >
+                <button
+                  type="button"
+                  class="group block w-full cursor-zoom-in"
+                  data-open={i}
+                  tabindex={i === 0 ? 0 : -1}
+                  aria-label={p.caption ? `${t('carousel.enlarge')}: ${p.caption}` : t('carousel.enlarge')}
+                >
+                  <img
+                    src={url(p.src)}
+                    alt={p.caption}
+                    class="aspect-[16/9] w-full object-cover transition-opacity group-hover:opacity-95"
+                    loading={i === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable="false"
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {many && (
+            <>
+              <button
+                type="button"
+                data-prev
+                class="absolute top-1/2 left-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-stone-800 shadow-md backdrop-blur transition hover:bg-white sm:size-11"
+                aria-label={t('carousel.prev')}
+              >
+                <Icon name="left" class="size-6" />
+              </button>
+              <button
+                type="button"
+                data-next
+                class="absolute top-1/2 right-3 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/85 text-stone-800 shadow-md backdrop-blur transition hover:bg-white sm:size-11"
+                aria-label={t('carousel.next')}
+              >
+                <Icon name="right" class="size-6" />
+              </button>
+            </>
+          )}
+
+          <div class="pointer-events-none absolute top-3 right-3 flex items-center gap-2">
+            {many && (
+              <span class="carousel-counter rounded-full bg-black/55 px-2.5 py-0.5 text-xs font-medium text-white tabular-nums">
+                1 / {total}
+              </span>
+            )}
+            <span class="grid size-7 place-items-center rounded-full bg-black/55 text-white" aria-hidden="true">
+              <Icon name="zoom" class="size-4" />
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <p class="carousel-caption mt-3 min-h-6 text-sm leading-relaxed text-stone-600" aria-live="polite">
+        {photos[0].caption}
+      </p>
+
+      {many && (
+        <div class="carousel-thumbs mt-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('carousel.thumbs')}>
+          {photos.map((p, i) => (
+            <button
+              type="button"
+              data-goto={i}
+              aria-label={t('carousel.goTo', { n: i + 1 })}
+              aria-current={i === 0 ? 'true' : undefined}
+              class="shrink-0 overflow-hidden rounded-md opacity-60 ring-2 ring-transparent transition hover:opacity-100 aria-[current=true]:opacity-100 aria-[current=true]:ring-accent-700"
+            >
+              <img src={url(p.src)} alt="" class="h-12 w-20 object-cover sm:h-14 sm:w-24" loading="lazy" decoding="async" draggable="false" />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <dialog
+        class="lightbox fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-neutral-950 p-0 text-white open:flex backdrop:bg-black/80"
+        aria-label={t('carousel.lightbox')}
+      >
+        <div class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <span class="lightbox-counter text-sm text-white/80 tabular-nums" />
+          <button
+            type="button"
+            data-close
+            class="grid size-11 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+            aria-label={t('carousel.close')}
+          >
+            <Icon name="close" class="size-6" />
+          </button>
+        </div>
+        <div class="lightbox-stage relative flex min-h-0 flex-1 touch-pan-y items-center justify-center px-2 select-none sm:px-16">
+          <img class="lightbox-img max-h-full max-w-full rounded object-contain" alt="" draggable="false" />
+          {many && (
+            <>
+              <button
+                type="button"
+                data-prev
+                class="absolute top-1/2 left-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/25 sm:left-4"
+                aria-label={t('carousel.prev')}
+              >
+                <Icon name="left" class="size-7" />
+              </button>
+              <button
+                type="button"
+                data-next
+                class="absolute top-1/2 right-2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-white/10 hover:bg-white/25 sm:right-4"
+                aria-label={t('carousel.next')}
+              >
+                <Icon name="right" class="size-7" />
+              </button>
+            </>
+          )}
+        </div>
+        <p class="lightbox-caption mx-auto max-w-3xl px-6 py-4 text-center text-sm leading-relaxed text-white/90 sm:text-base" />
+      </dialog>
+    </div>
+  )
+}
+
+<script>
+  /** Detecta um gesto de deslizar (swipe) horizontal. */
+  function onSwipe(el: HTMLElement, cb: { move?: (dx: number) => void; end: (dx: number) => void }) {
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let active = false;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if ((e.target as HTMLElement).closest('[data-prev],[data-next],[data-close]')) return;
+      active = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!active) return;
+      dx = e.clientX - startX;
+      if (Math.abs(e.clientY - startY) > Math.abs(dx) * 1.5 && Math.abs(dx) < 10) return;
+      cb.move?.(dx);
+    });
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      cb.end(dx);
+    };
+    el.addEventListener('pointerup', finish);
+    el.addEventListener('pointercancel', finish);
+    el.addEventListener('pointerleave', finish);
+    // Impede que o fim de um arraste conte como clique na foto.
+    el.addEventListener(
+      'click',
+      (e) => {
+        if (Math.abs(dx) > 8) {
+          e.preventDefault();
+          e.stopPropagation();
+          dx = 0;
+        }
+      },
+      true,
+    );
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-carousel]')) {
+    const viewport = root.querySelector<HTMLElement>('.carousel-viewport')!;
+    const track = root.querySelector<HTMLElement>('.carousel-track')!;
+    const slides = [...root.querySelectorAll<HTMLElement>('.carousel-slide')];
+    const thumbs = [...root.querySelectorAll<HTMLButtonElement>('[data-goto]')];
+    const caption = root.querySelector<HTMLElement>('.carousel-caption');
+    const counter = root.querySelector<HTMLElement>('.carousel-counter');
+    const dialog = root.querySelector<HTMLDialogElement>('dialog.lightbox')!;
+    const lbImg = dialog.querySelector<HTMLImageElement>('.lightbox-img')!;
+    const lbCaption = dialog.querySelector<HTMLElement>('.lightbox-caption')!;
+    const lbCounter = dialog.querySelector<HTMLElement>('.lightbox-counter')!;
+    const lbStage = dialog.querySelector<HTMLElement>('.lightbox-stage')!;
+    const total = slides.length;
+    let index = 0;
+    let lbIndex = 0;
+
+    const wrap = (i: number) => ((i % total) + total) % total;
+
+    function go(i: number, focusSlide = false) {
+      index = wrap(i);
+      track.style.transform = `translateX(-${index * 100}%)`;
+      slides.forEach((s, n) => {
+        const current = n === index;
+        if (current) s.removeAttribute('aria-hidden');
+        else s.setAttribute('aria-hidden', 'true');
+        const btn = s.querySelector('button');
+        if (btn) btn.tabIndex = current ? 0 : -1;
+      });
+      thumbs.forEach((b, n) => (n === index ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+      thumbs[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+      if (caption) caption.textContent = slides[index].dataset.caption ?? '';
+      if (counter) counter.textContent = `${index + 1} / ${total}`;
+      if (focusSlide) slides[index].querySelector('button')?.focus({ preventScroll: true });
+    }
+
+    function showInLightbox(i: number) {
+      lbIndex = wrap(i);
+      const s = slides[lbIndex];
+      lbImg.src = s.dataset.src ?? '';
+      lbImg.alt = s.dataset.caption ?? '';
+      lbCaption.textContent = s.dataset.caption ?? '';
+      lbCounter.textContent = total > 1 ? `${lbIndex + 1} / ${total}` : '';
+    }
+
+    function openLightbox(i: number) {
+      showInLightbox(i);
+      dialog.showModal();
+    }
+
+    root.querySelectorAll<HTMLButtonElement>('.carousel-viewport [data-prev]').forEach((b) => b.addEventListener('click', () => go(index - 1)));
+    root.querySelectorAll<HTMLButtonElement>('.carousel-viewport [data-next]').forEach((b) => b.addEventListener('click', () => go(index + 1)));
+    thumbs.forEach((b) => b.addEventListener('click', () => go(Number(b.dataset.goto))));
+    root.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((b) => b.addEventListener('click', () => openLightbox(Number(b.dataset.open))));
+
+    // Teclado: setas esquerda/direita quando o foco está no carrossel.
+    root.addEventListener('keydown', (e) => {
+      if (dialog.open) return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        go(index - 1, true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        go(index + 1, true);
+      }
+    });
+
+    // Deslizar o dedo no carrossel.
+    if (total > 1) {
+      onSwipe(viewport, {
+        move: (dx) => {
+          track.style.transition = 'none';
+          track.style.transform = `translateX(calc(-${index * 100}% + ${dx}px))`;
+        },
+        end: (dx) => {
+          track.style.transition = '';
+          go(Math.abs(dx) > 50 ? index + (dx < 0 ? 1 : -1) : index);
+        },
+      });
+    }
+
+    // Lightbox (foto ampliada).
+    dialog.querySelectorAll<HTMLButtonElement>('[data-prev]').forEach((b) => b.addEventListener('click', () => showInLightbox(lbIndex - 1)));
+    dialog.querySelectorAll<HTMLButtonElement>('[data-next]').forEach((b) => b.addEventListener('click', () => showInLightbox(lbIndex + 1)));
+    dialog.querySelector<HTMLButtonElement>('[data-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') showInLightbox(lbIndex - 1);
+      else if (e.key === 'ArrowRight') showInLightbox(lbIndex + 1);
+    });
+    // Clique fora da foto fecha.
+    lbStage.addEventListener('click', (e) => {
+      if (e.target === lbStage) dialog.close();
+    });
+    if (total > 1) onSwipe(lbStage, { end: (dx) => Math.abs(dx) > 50 && showInLightbox(lbIndex + (dx < 0 ? 1 : -1)) });
+    // Ao fechar, o carrossel mostra a última foto vista ampliada.
+    dialog.addEventListener('close', () => go(lbIndex, true));
+  }
+</script>

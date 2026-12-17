@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbe7f5"/><stop offset="1" stop-color="#9fb8d9"/></linearGradient></defs>
+<rect width="400" height="400" fill="url(#bg)"/>
+<path d="M120 170 Q118 80 200 78 Q284 80 282 172 Q300 260 250 268 L150 268 Q100 260 120 170Z" fill="#3b2a22"/>
+<rect x="178" y="228" width="44" height="60" rx="18" fill="#d9a886"/>
+<ellipse cx="200" cy="175" rx="66" ry="80" fill="#e8b996"/>
+<path d="M134 160 Q150 96 210 100 Q262 104 268 158 Q240 126 200 130 Q160 132 134 160Z" fill="#3b2a22"/>
+<circle cx="176" cy="180" r="6" fill="#2b2b2b"/><circle cx="224" cy="180" r="6" fill="#2b2b2b"/>
+<path d="M160 168 q16-10 30 0" fill="none" stroke="#3b2a22" stroke-width="4"/><path d="M210 168 q16-10 30 0" fill="none" stroke="#3b2a22" stroke-width="4"/>
+<path d="M182 218 q18 14 36 0" fill="none" stroke="#a5523d" stroke-width="5" stroke-linecap="round"/>
+<path d="M60 400 Q70 300 200 290 Q330 300 340 400Z" fill="#1e4a85"/>
+<path d="M170 292 L200 340 L230 292" fill="#f5f3ee"/>
+</svg>

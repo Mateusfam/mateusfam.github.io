@@ -1,0 +1,722 @@
+# =====================================================================
+#  Painel administrativo do site (Sveltia CMS)
+#  Endereço: https://SEU-SITE/admin/   (veja o GUIA_DO_PROFESSOR.md)
+#
+#  Regra geral dos campos:
+#   - campos terminados em "(Português)" e "(Inglês)" são as duas versões
+#     do mesmo texto; se a versão em inglês ficar vazia, o site mostra a
+#     versão em português no lugar.
+# =====================================================================
+
+backend:
+  name: github
+  # O nome do repositório abaixo é preenchido AUTOMATICAMENTE a cada
+  # publicação pelo GitHub Actions (veja astro.config.mjs). Não é preciso
+  # alterá-lo para usar o painel no endereço publicado do site.
+  repo: usuario/usuario.github.io
+  # Entrada com "token de acesso" do GitHub (não precisa de servidor extra).
+  auth_methods: [token]
+  commit_messages:
+    create: 'Painel: cria {{collection}} “{{slug}}”'
+    update: 'Painel: atualiza {{collection}} “{{slug}}”'
+    delete: 'Painel: exclui {{collection}} “{{slug}}”'
+    uploadMedia: 'Painel: envia arquivo “{{path}}”'
+    deleteMedia: 'Painel: exclui arquivo “{{path}}”'
+
+app_title: Painel do site acadêmico
+
+# Fotos e arquivos enviados pelo painel ficam em public/uploads
+media_folder: public/uploads
+public_folder: /uploads
+
+media_libraries:
+  default:
+    config:
+      # Limite de 20 MB por arquivo. Arquivos maiores: use um link do Google Drive.
+      max_file_size: 20971520
+      slugify_filename: true
+      # Fotos tiradas no celular são reduzidas e convertidas para WebP
+      # automaticamente antes do envio, para o site carregar rápido.
+      transformations:
+        raster_image:
+          format: webp
+          quality: 85
+          width: 2000
+          height: 2000
+
+output:
+  omit_empty_optional_fields: false
+  json:
+    indent_style: space
+    indent_size: 2
+
+# ---------------------------------------------------------------------
+#  LISTAS (vários itens): publicações, estudantes e disciplinas
+# ---------------------------------------------------------------------
+collections:
+  - name: publicacoes
+    label: Publicações (artigos)
+    label_singular: Publicação
+    icon: article
+    description: Artigos, preprints, livros e trabalhos em congressos exibidos na página “Pesquisa”. Clique em “Novo” para cadastrar uma publicação.
+    folder: src/content/publicacoes
+    format: json
+    extension: json
+    create: true
+    delete: true
+    identifier_field: titulo
+    slug: '{{fields.ano}}-{{slug}}'
+    summary: '{{fields.ano}} · {{fields.titulo}}'
+    sortable_fields:
+      fields: [ano, titulo, tipo]
+      default:
+        field: ano
+        direction: descending
+    fields:
+      - name: titulo
+        label: Título
+        widget: string
+        hint: Título do trabalho exatamente como foi publicado (no idioma original).
+      - name: autores
+        label: Autores
+        widget: string
+        hint: 'Separe os nomes por vírgula. Ex.: H. D. Vasconcelos, M. Costa, R. A. Lima. O seu nome aparece em **negrito** automaticamente (configure em Perfil → “Seu nome nas publicações”).'
+      - name: ano
+        label: Ano
+        widget: number
+        value_type: int
+        min: 1900
+        max: 2100
+        hint: Ano de publicação. As publicações são agrupadas por ano, da mais recente para a mais antiga.
+      - name: tipo
+        label: Tipo de publicação
+        widget: select
+        default: artigo
+        options:
+          - { label: Artigo em periódico, value: artigo }
+          - { label: 'Preprint (ex.: arXiv)', value: preprint }
+          - { label: Trabalho em congresso, value: congresso }
+          - { label: Livro, value: livro }
+          - { label: Capítulo de livro, value: capitulo }
+          - { label: Tese ou dissertação, value: tese }
+          - { label: Outro, value: outro }
+        hint: O tipo aparece como uma pequena etiqueta acima do título, traduzida automaticamente.
+      - name: revista
+        label: Revista / periódico / evento
+        widget: string
+        required: false
+        hint: 'Ex.: Physical Review D, Journal of Cosmology and Astroparticle Physics, Anais do Encontro Nacional de Física.'
+      - name: detalhes
+        label: Volume, número e páginas
+        widget: string
+        required: false
+        hint: 'Opcional. Ex.: vol. 114, 083512   ou   p. 112–118.'
+      - name: resumo
+        label: Resumo (opcional)
+        widget: text
+        required: false
+        hint: Cole aqui o resumo (abstract). No site ele fica escondido e o visitante clica em “Resumo” para ler.
+      - name: link
+        label: Link do artigo (DOI ou página da revista)
+        widget: string
+        required: false
+        hint: 'Cole o endereço completo. Ex.: https://doi.org/10.1103/... — um link do DOI gera o botão “DOI”; outros links geram o botão “Página do artigo”.'
+      - name: arxiv
+        label: Link do arXiv (opcional)
+        widget: string
+        required: false
+        hint: 'Ex.: https://arxiv.org/abs/2401.01234 — gera o botão “arXiv”.'
+      - name: pdf
+        label: Enviar PDF do artigo (opcional)
+        widget: file
+        required: false
+        accept: application/pdf
+        hint: Use este campo para enviar PDFs pequenos (até 20 MB). Gera o botão “Baixar PDF”. Para arquivos grandes, deixe em branco e cole o link do Google Drive abaixo.
+      - name: drive
+        label: Link do Google Drive (opcional)
+        widget: string
+        required: false
+        hint: 'Alternativa ao envio do PDF. No Google Drive, clique com o botão direito no arquivo → Compartilhar → “Qualquer pessoa com o link” → Copiar link, e cole aqui. Gera o botão “Acessar no Google Drive”.'
+
+  - name: estudantes
+    label: Estudantes e ex-alunos
+    label_singular: Estudante
+    icon: school
+    description: Membros do grupo exibidos na página “Estudantes”, organizados por categoria. Para quem concluiu, mude a categoria para “Ex-aluno(a)”.
+    folder: src/content/estudantes
+    format: json
+    extension: json
+    create: true
+    delete: true
+    identifier_field: nome
+    slug: '{{slug}}'
+    summary: '{{fields.nome}} ({{fields.categoria}})'
+    sortable_fields: [nome, categoria, ano_inicio]
+    fields:
+      - name: nome
+        label: Nome completo
+        widget: string
+      - name: foto
+        label: Foto (opcional)
+        widget: image
+        required: false
+        hint: De preferência uma foto quadrada, do rosto. Sem foto, o site mostra as iniciais do nome.
+      - name: categoria
+        label: Categoria
+        widget: select
+        default: ic
+        options:
+          - { label: Pós-doutorado, value: posdoc }
+          - { label: Doutorado, value: doutorado }
+          - { label: Mestrado, value: mestrado }
+          - { label: Iniciação Científica, value: ic }
+          - { label: Ex-aluno(a) / egresso(a), value: egresso }
+        hint: Define em qual seção da página o estudante aparece.
+      - name: nivel_egresso
+        label: Nível concluído (só para ex-alunos)
+        widget: select
+        required: false
+        default: ''
+        options:
+          - { label: '—', value: '' }
+          - { label: Pós-doutorado, value: posdoc }
+          - { label: Doutorado, value: doutorado }
+          - { label: Mestrado, value: mestrado }
+          - { label: Iniciação Científica, value: ic }
+        hint: Preencha apenas se a categoria for “Ex-aluno(a)”.
+      - name: projeto_pt
+        label: Tema do projeto (Português)
+        widget: text
+        required: false
+        hint: Uma ou duas frases sobre o projeto, tese ou dissertação.
+      - name: projeto_en
+        label: Tema do projeto (Inglês)
+        widget: text
+        required: false
+        hint: Versão em inglês do texto acima.
+      - name: ano_inicio
+        label: Ano de início
+        widget: number
+        value_type: int
+        required: false
+        min: 1950
+        max: 2100
+      - name: ano_fim
+        label: Ano de conclusão
+        widget: number
+        value_type: int
+        required: false
+        min: 1950
+        max: 2100
+        hint: Deixe em branco se ainda está em andamento (o site mostra “2025–atual”).
+      - name: posicao_atual_pt
+        label: Onde está hoje (Português) — só para ex-alunos
+        widget: string
+        required: false
+        hint: 'Ex.: Professor na Universidade X; Cientista de dados na empresa Y.'
+      - name: posicao_atual_en
+        label: Onde está hoje (Inglês) — só para ex-alunos
+        widget: string
+        required: false
+      - name: link
+        label: Link pessoal (opcional)
+        widget: string
+        required: false
+        hint: Endereço do Currículo Lattes, GitHub ou site pessoal. O botão recebe o nome certo automaticamente.
+
+  - name: disciplinas
+    label: Disciplinas e materiais de aula
+    label_singular: Disciplina
+    icon: menu_book
+    description: Disciplinas da página “Ensino”. Abra uma disciplina para adicionar aulas, notas, listas e vídeos.
+    folder: src/content/disciplinas
+    format: json
+    extension: json
+    create: true
+    delete: true
+    identifier_field: nome_pt
+    slug: '{{slug}}'
+    summary: '{{fields.semestre}} · {{fields.nome_pt}}'
+    sortable_fields: [semestre, nome_pt]
+    fields:
+      - name: nome_pt
+        label: Nome da disciplina (Português)
+        widget: string
+      - name: nome_en
+        label: Nome da disciplina (Inglês)
+        widget: string
+        required: false
+      - name: codigo
+        label: Código
+        widget: string
+        required: false
+        hint: 'Opcional. Ex.: FIS0231.'
+      - name: nivel
+        label: Nível
+        widget: select
+        default: graduacao
+        options:
+          - { label: Graduação, value: graduacao }
+          - { label: Pós-graduação, value: pos }
+      - name: semestre
+        label: Semestre
+        widget: string
+        required: false
+        hint: 'Ex.: 2026/2. As disciplinas mais recentes aparecem primeiro.'
+      - name: atual
+        label: Estou lecionando neste semestre
+        widget: boolean
+        default: false
+        required: false
+        hint: Ligado = aparece no topo, com o selo “Semestre atual” e com a lista de materiais já aberta.
+      - name: descricao_pt
+        label: Descrição / ementa (Português)
+        widget: markdown
+        required: false
+        minimal: true
+        modes: [rich_text]
+        buttons: [bold, italic, link, bulleted-list, numbered-list]
+        editor_components: []
+      - name: descricao_en
+        label: Descrição / ementa (Inglês)
+        widget: markdown
+        required: false
+        minimal: true
+        modes: [rich_text]
+        buttons: [bold, italic, link, bulleted-list, numbered-list]
+        editor_components: []
+      - name: materiais
+        label: Aulas e materiais
+        label_singular: Material
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.titulo_pt}}'
+        hint: Clique em “Adicionar” para incluir uma aula, nota, lista ou vídeo. Arraste os itens para mudar a ordem.
+        fields:
+          - name: titulo_pt
+            label: Título (Português)
+            widget: string
+            hint: 'Ex.: Aula 3 — Equações diferenciais.'
+          - name: titulo_en
+            label: Título (Inglês)
+            widget: string
+            required: false
+          - name: tipo
+            label: Tipo
+            widget: select
+            default: aula
+            options:
+              - { label: Aula / slides, value: aula }
+              - { label: Notas de aula, value: notas }
+              - { label: Lista de exercícios, value: lista }
+              - { label: Vídeo / gravação, value: video }
+              - { label: Outro material, value: outro }
+          - name: data
+            label: Data (opcional)
+            widget: datetime
+            type: date
+            format: YYYY-MM-DD
+            required: false
+          - name: arquivo
+            label: Enviar arquivo (PDF leve)
+            widget: file
+            required: false
+            hint: Use este campo para enviar PDFs pequenos (até 20 MB). Gera o botão “Baixar PDF”. Para arquivos ou vídeos grandes, deixe em branco e cole o link do Google Drive no campo abaixo.
+          - name: drive
+            label: OU link do Google Drive
+            widget: string
+            required: false
+            hint: 'No Google Drive: botão direito no arquivo → Compartilhar → “Qualquer pessoa com o link” → Copiar link, e cole aqui. Gera o botão “Acessar no Google Drive”. (Links do YouTube também funcionam e geram “Assistir ao vídeo”.)'
+
+# ---------------------------------------------------------------------
+#  PÁGINAS E PERFIL (um arquivo cada)
+# ---------------------------------------------------------------------
+singletons:
+  - name: perfil
+    label: Perfil (barra lateral)
+    icon: person
+    file: src/content/site/perfil.json
+    fields:
+      - name: nome
+        label: Nome completo (com titulação)
+        widget: string
+        hint: 'Ex.: Profa. Dra. Helena Duarte Vasconcelos.'
+      - name: nome_curto
+        label: Nome curto
+        widget: string
+        required: false
+        hint: 'Usado no título da aba do navegador e no topo do site no celular. Ex.: Helena Vasconcelos.'
+      - name: foto
+        label: Sua foto
+        widget: image
+        required: false
+        hint: Foto quadrada (rosto centralizado) fica melhor; ela é exibida em formato redondo.
+      - name: cargo_pt
+        label: Cargo / titulação (Português)
+        widget: string
+        required: false
+        hint: 'Ex.: Professora Associada.'
+      - name: cargo_en
+        label: Cargo / titulação (Inglês)
+        widget: string
+        required: false
+        hint: 'Ex.: Associate Professor.'
+      - name: departamento_pt
+        label: Departamento (Português)
+        widget: string
+        required: false
+      - name: departamento_en
+        label: Departamento (Inglês)
+        widget: string
+        required: false
+      - name: instituicao_pt
+        label: Instituição (Português)
+        widget: string
+        required: false
+      - name: instituicao_en
+        label: Instituição (Inglês)
+        widget: string
+        required: false
+      - name: endereco_pt
+        label: Endereço institucional (Português)
+        widget: text
+        required: false
+        hint: Pode usar várias linhas (prédio, sala, rua, CEP).
+      - name: endereco_en
+        label: Endereço institucional (Inglês)
+        widget: text
+        required: false
+      - name: cv_pt
+        label: Currículo / CV em PDF
+        widget: file
+        required: false
+        accept: application/pdf
+        hint: Envie o PDF do seu CV. Aparece como o botão azul “Baixar CV (PDF)”.
+      - name: cv_en
+        label: CV em inglês (opcional)
+        widget: file
+        required: false
+        accept: application/pdf
+        hint: Se enviar, a versão em inglês do site usa este arquivo; se não, usa o CV acima.
+      - name: email
+        label: E-mail
+        widget: string
+        required: false
+      - name: lattes
+        label: Link do Currículo Lattes
+        widget: string
+        required: false
+        hint: 'Ex.: http://lattes.cnpq.br/1234567890123456. Deixe em branco para esconder o ícone.'
+      - name: orcid
+        label: Link do ORCID
+        widget: string
+        required: false
+        hint: 'Ex.: https://orcid.org/0000-0002-1825-0097'
+      - name: scholar
+        label: Link do Google Scholar
+        widget: string
+        required: false
+        hint: Copie o endereço da sua página de perfil no Google Scholar.
+      - name: arxiv
+        label: Link do arXiv
+        widget: string
+        required: false
+        hint: 'Ex.: https://arxiv.org/a/sobrenome_n_1'
+      - name: inspire
+        label: Link do INSPIRE-HEP
+        widget: string
+        required: false
+        hint: 'Ex.: https://inspirehep.net/authors/1234567'
+      - name: github
+        label: Link do GitHub
+        widget: string
+        required: false
+        hint: 'Ex.: https://github.com/seu-usuario'
+      - name: outros_links
+        label: Outros links (opcional)
+        label_singular: Link
+        widget: list
+        required: false
+        summary: '{{fields.nome}}'
+        hint: 'Ex.: ResearchGate, YouTube, site do grupo. Aparecem abaixo dos ícones.'
+        fields:
+          - { name: nome, label: Nome exibido, widget: string }
+          - { name: url, label: Endereço (link), widget: string }
+      - name: nome_nas_publicacoes
+        label: Seu nome nas publicações
+        widget: string
+        required: false
+        hint: 'Como seu nome aparece nas listas de autores, para destacá-lo em negrito. Várias formas podem ser separadas por ponto e vírgula. Ex.: H. D. Vasconcelos; Vasconcelos, H. D.'
+      - name: descricao_site_pt
+        label: Descrição do site para o Google (Português)
+        widget: text
+        required: false
+        hint: Uma frase curta que aparece nos resultados de busca.
+      - name: descricao_site_en
+        label: Descrição do site para o Google (Inglês)
+        widget: text
+        required: false
+
+  - name: inicio
+    label: Página inicial
+    icon: home
+    file: src/content/paginas/inicio.json
+    fields:
+      - name: titulo_pt
+        label: Título de boas-vindas (Português)
+        widget: string
+        required: false
+      - name: titulo_en
+        label: Título de boas-vindas (Inglês)
+        widget: string
+        required: false
+      - name: texto_pt
+        label: Texto de apresentação (Português)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+        hint: Use os botões para negrito, itálico, listas e links.
+      - name: texto_en
+        label: Texto de apresentação (Inglês)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+      - name: destaques
+        label: Destaques e avisos
+        label_singular: Aviso
+        widget: list
+        required: false
+        collapsed: true
+        add_to_top: true
+        summary: '{{fields.data}} · {{fields.texto_pt}}'
+        hint: Notícias curtas (artigo aceito, defesa, vagas...). São exibidas da mais recente para a mais antiga.
+        fields:
+          - name: data
+            label: Data
+            widget: datetime
+            type: date
+            format: YYYY-MM-DD
+            default: '{{now}}'
+          - name: texto_pt
+            label: Texto (Português)
+            widget: text
+            hint: Uma ou duas frases. Para negrito, escreva **assim**.
+          - name: texto_en
+            label: Texto (Inglês)
+            widget: text
+            required: false
+          - name: link
+            label: Link “Saiba mais” (opcional)
+            widget: string
+            required: false
+            hint: Endereço completo (https://...) ou uma página do site, como /pesquisa/ ou /contato/.
+
+  - name: galeria
+    label: Galeria de fotos (carrossel)
+    icon: photo_library
+    file: src/content/paginas/galeria.json
+    fields:
+      - name: fotos
+        label: Fotos
+        label_singular: Foto
+        widget: list
+        required: false
+        summary: '{{fields.legenda_pt}}'
+        thumbnail: imagem
+        hint: Fotos do carrossel da página inicial. Clique em “Adicionar” para incluir uma foto e arraste os itens para mudar a ordem. Fotos na horizontal ficam melhores.
+        fields:
+          - name: imagem
+            label: Foto
+            widget: image
+            hint: Fotos do celular são reduzidas automaticamente antes do envio.
+          - name: legenda_pt
+            label: Legenda (Português)
+            widget: string
+            required: false
+            hint: Descreva a foto em uma frase (também é lida por leitores de tela para pessoas cegas).
+          - name: legenda_en
+            label: Legenda (Inglês)
+            widget: string
+            required: false
+
+  - name: pesquisa
+    label: Pesquisa — texto e linhas de pesquisa
+    icon: science
+    file: src/content/paginas/pesquisa.json
+    fields:
+      - name: introducao_pt
+        label: Texto de introdução (Português)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+      - name: introducao_en
+        label: Texto de introdução (Inglês)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+      - name: linhas
+        label: Linhas de pesquisa
+        label_singular: Linha de pesquisa
+        widget: list
+        required: false
+        collapsed: true
+        summary: '{{fields.titulo_pt}}'
+        hint: As publicações são cadastradas separadamente, em “Publicações (artigos)”.
+        fields:
+          - { name: titulo_pt, label: Título (Português), widget: string }
+          - { name: titulo_en, label: Título (Inglês), widget: string, required: false }
+          - name: descricao_pt
+            label: Descrição (Português)
+            widget: markdown
+            required: false
+            minimal: true
+            modes: [rich_text]
+            buttons: [bold, italic, link, bulleted-list]
+            editor_components: []
+          - name: descricao_en
+            label: Descrição (Inglês)
+            widget: markdown
+            required: false
+            minimal: true
+            modes: [rich_text]
+            buttons: [bold, italic, link, bulleted-list]
+            editor_components: []
+          - name: imagem
+            label: Imagem ilustrativa (opcional)
+            widget: image
+            required: false
+            hint: Imagem na horizontal (formato 16:9 fica melhor).
+
+  - name: pagina_estudantes
+    label: Estudantes — texto da página
+    icon: groups
+    file: src/content/paginas/estudantes.json
+    fields:
+      - name: introducao_pt
+        label: Texto de introdução (Português)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+        hint: Os estudantes são cadastrados em “Estudantes e ex-alunos”.
+      - name: introducao_en
+        label: Texto de introdução (Inglês)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+
+  - name: pagina_ensino
+    label: Ensino — texto da página
+    icon: co_present
+    file: src/content/paginas/ensino.json
+    fields:
+      - name: introducao_pt
+        label: Texto de introdução (Português)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+        hint: As disciplinas e materiais são cadastrados em “Disciplinas e materiais de aula”.
+      - name: introducao_en
+        label: Texto de introdução (Inglês)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+
+  - name: contato
+    label: Contato
+    icon: mail
+    file: src/content/paginas/contato.json
+    fields:
+      - name: introducao_pt
+        label: Texto de introdução (Português)
+        widget: markdown
+        required: false
+        minimal: true
+        modes: [rich_text]
+        editor_components: []
+      - name: introducao_en
+        label: Texto de introdução (Inglês)
+        widget: markdown
+        required: false
+        minimal: true
+        modes: [rich_text]
+        editor_components: []
+      - name: email
+        label: E-mail institucional
+        widget: string
+        required: false
+        hint: Se ficar em branco, usa o e-mail do Perfil.
+      - name: telefone
+        label: Telefone (opcional)
+        widget: string
+        required: false
+      - name: sala_pt
+        label: Sala / prédio (Português)
+        widget: string
+        required: false
+      - name: sala_en
+        label: Sala / prédio (Inglês)
+        widget: string
+        required: false
+      - name: endereco_pt
+        label: Endereço (Português)
+        widget: text
+        required: false
+        hint: Se ficar em branco, usa o endereço do Perfil.
+      - name: endereco_en
+        label: Endereço (Inglês)
+        widget: text
+        required: false
+      - name: horario_pt
+        label: Horário de atendimento (Português)
+        widget: text
+        required: false
+        hint: 'Ex.: Terças e quintas, das 14h às 16h.'
+      - name: horario_en
+        label: Horário de atendimento (Inglês)
+        widget: text
+        required: false
+      - name: como_chegar_pt
+        label: Como chegar (Português)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+      - name: como_chegar_en
+        label: Como chegar (Inglês)
+        widget: markdown
+        required: false
+        modes: [rich_text]
+        editor_components: []
+      - name: mapa
+        label: Mapa (código do Google Maps)
+        widget: text
+        required: false
+        hint: 'Opcional. No Google Maps, procure o prédio → Compartilhar → “Incorporar um mapa” → COPIAR HTML, e cole aqui o código inteiro.'
+      - name: link_mapa
+        label: Link para rotas (opcional)
+        widget: string
+        required: false
+        hint: 'No Google Maps: Compartilhar → Copiar link. Gera o botão “Ver rotas no mapa”.'
+      - name: formulario_servico
+        label: Formulário de contato — como enviar as mensagens
+        widget: select
+        default: email
+        options:
+          - { label: 'Abrir o programa de e-mail do visitante (não precisa configurar nada)', value: email }
+          - { label: 'Formspree (mensagens chegam direto no seu e-mail)', value: formspree }
+          - { label: 'Web3Forms (mensagens chegam direto no seu e-mail)', value: web3forms }
+        hint: Veja no GUIA_DO_PROFESSOR.md como criar uma conta gratuita no Formspree ou no Web3Forms.
+      - name: formulario_codigo
+        label: Código do formulário (Formspree ou Web3Forms)
+        widget: string
+        required: false
+        hint: 'Formspree: cole o endereço do formulário (ex.: https://formspree.io/f/abcdwxyz). Web3Forms: cole a “Access Key”. Deixe em branco se escolheu a primeira opção acima.'

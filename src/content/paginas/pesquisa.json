@@ -1,0 +1,34 @@
+{
+  "introducao_pt": "O grupo investiga questões fundamentais da cosmologia moderna: a natureza da energia escura, testes da relatividade geral em escalas cosmológicas e a formação de estruturas. Trabalhamos tanto no desenvolvimento de modelos teóricos quanto na análise estatística de dados observacionais.",
+  "introducao_en": "Our group investigates fundamental questions in modern cosmology: the nature of dark energy, tests of general relativity on cosmological scales, and structure formation. We work both on the development of theoretical models and on the statistical analysis of observational data.",
+  "linhas": [
+    {
+      "titulo_pt": "Energia escura e expansão acelerada",
+      "titulo_en": "Dark energy and cosmic acceleration",
+      "descricao_pt": "Modelos de energia escura dinâmica e seus vínculos observacionais a partir de supernovas, oscilações acústicas de bárions e cronômetros cósmicos.",
+      "descricao_en": "Dynamical dark energy models and their observational constraints from supernovae, baryon acoustic oscillations and cosmic chronometers.",
+      "imagem": "/uploads/pesquisa/galaxia.svg"
+    },
+    {
+      "titulo_pt": "Radiação cósmica de fundo",
+      "titulo_en": "Cosmic microwave background",
+      "descricao_pt": "Anisotropias da radiação cósmica de fundo em micro-ondas como teste de modelos além do ΛCDM.",
+      "descricao_en": "Anisotropies of the cosmic microwave background as a probe of models beyond ΛCDM.",
+      "imagem": "/uploads/pesquisa/radiacao-cosmica.svg"
+    },
+    {
+      "titulo_pt": "Gravitação modificada",
+      "titulo_en": "Modified gravity",
+      "descricao_pt": "Teorias escalares-tensoriais e o crescimento de perturbações de matéria em escalas cosmológicas.",
+      "descricao_en": "Scalar-tensor theories and the growth of matter perturbations on cosmological scales.",
+      "imagem": ""
+    },
+    {
+      "titulo_pt": "Métodos estatísticos em cosmologia",
+      "titulo_en": "Statistical methods in cosmology",
+      "descricao_pt": "Inferência bayesiana, seleção de modelos e métodos de Monte Carlo aplicados a grandes levantamentos.",
+      "descricao_en": "Bayesian inference, model selection and Monte Carlo methods applied to large surveys.",
+      "imagem": ""
+    }
+  ]
+}

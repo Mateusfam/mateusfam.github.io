@@ -1,0 +1,24 @@
+---
+/** Mostra um texto escrito no painel (com negrito, listas, links etc.). */
+import { markdown } from '../lib/utils';
+
+interface Props {
+  text: string;
+  class?: string;
+}
+
+const { text, class: className } = Astro.props;
+const html = markdown(text);
+---
+
+{
+  html && (
+    <div
+      class:list={[
+        'prose prose-stone max-w-none prose-headings:font-serif prose-headings:font-semibold prose-a:text-accent-700 prose-a:underline-offset-2 hover:prose-a:text-accent-900 prose-img:rounded-lg',
+        className,
+      ]}
+      set:html={html}
+    />
+  )
+}

@@ -1,0 +1,116 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Sidebar from '../components/Sidebar.astro';
+import Icon from '../components/Icon.astro';
+import { pick, ROUTES, useTranslations, type Lang, type PageKey } from '../i18n/ui';
+import { getPerfil } from '../lib/data';
+import { BUILD_DATE, formatDate, url } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+  /** Página do menu (para destacar no menu e trocar de idioma). */
+  page?: PageKey;
+  /** Título da página; sem ele, usa só o nome do professor. */
+  title?: string;
+  description?: string;
+  /** Não redirecionar pelo idioma salvo (ex.: página 404). */
+  noLangRedirect?: boolean;
+}
+
+const { lang, page, title, description, noLangRedirect = false } = Astro.props;
+const t = useTranslations(lang);
+const perfil = await getPerfil();
+const siteName = perfil.nome_curto || perfil.nome || 'Site acadêmico';
+const fullTitle = title ? `${title} | ${siteName}` : siteName;
+const desc =
+  description ||
+  pick(perfil, 'descricao_site', lang) ||
+  [perfil.nome, pick(perfil, 'cargo', lang), pick(perfil, 'instituicao', lang)].filter(Boolean).join(' · ');
+
+const routes = ROUTES[page ?? 'home'];
+const abs = (path: string) => (Astro.site ? new URL(url(path), Astro.site).href : url(path));
+const altPt = abs(routes.pt);
+const altEn = abs(routes.en);
+const canonical = page ? abs(routes[lang]) : undefined;
+const year = BUILD_DATE.getUTCFullYear();
+---
+
+<!doctype html>
+<html lang={t('meta.htmlLang')}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    {canonical && <link rel="canonical" href={canonical} />}
+    {
+      page && (
+        <>
+          <link rel="alternate" hreflang="pt-BR" href={altPt} />
+          <link rel="alternate" hreflang="en" href={altEn} />
+          <link rel="alternate" hreflang="x-default" href={altPt} />
+        </>
+      )
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:locale" content={t('meta.ogLocale')} />
+    {perfil.foto && <meta property="og:image" content={abs(perfil.foto)} />}
+    {canonical && <meta property="og:url" content={canonical} />}
+    <meta name="theme-color" content="#fbfaf7" />
+
+    {
+      !noLangRedirect && page && (
+        <script
+          is:inline
+          define:vars={{ pageLang: lang, alternates: { pt: url(routes.pt), en: url(routes.en) } }}
+        >
+          // Se o visitante já escolheu outro idioma antes, abre a página nesse idioma.
+          try {
+            var pref = localStorage.getItem('site-lang');
+            if ((pref === 'pt' || pref === 'en') && pref !== pageLang) {
+              location.replace(alternates[pref] + location.search + location.hash);
+            }
+          } catch (e) {
+            /* sem acesso ao armazenamento local: mantém o idioma da página */
+          }
+        </script>
+      )
+    }
+  </head>
+  <body class="min-h-dvh">
+    <a
+      href="#conteudo"
+      class="sr-only z-50 rounded-md bg-accent-700 px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+    >
+      {t('nav.skip')}
+    </a>
+
+    <div class="flex min-h-dvh flex-col lg:pl-72 xl:pl-80">
+      <Header lang={lang} page={page} siteName={siteName} />
+      <Sidebar lang={lang} perfil={perfil} expanded={page === 'home'} />
+
+      <main id="conteudo" tabindex="-1" class="mx-auto w-full max-w-4xl flex-1 px-5 py-8 outline-none sm:px-8 lg:py-12">
+        <slot />
+      </main>
+
+      <footer class="border-t border-stone-200">
+        <div class="mx-auto flex max-w-4xl flex-wrap items-center gap-x-6 gap-y-2 px-5 py-6 text-sm text-stone-500 sm:px-8">
+          <p>© {year} {perfil.nome || siteName}</p>
+          <p>{t('footer.updated')}: {formatDate(BUILD_DATE, lang)}</p>
+          <div class="flex gap-4 sm:ml-auto">
+            <a href={url('/admin/')} class="hover:text-stone-800" rel="nofollow">{t('footer.admin')}</a>
+            <a href="#" class="inline-flex items-center gap-1 hover:text-stone-800">
+              <Icon name="up" class="size-3.5" />
+              {t('footer.top')}
+            </a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

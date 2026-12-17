@@ -1,0 +1,224 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Prose from '../components/Prose.astro';
+import Icon, { type IconName } from '../components/Icon.astro';
+import { pick, useTranslations, type Lang } from '../i18n/ui';
+import { getContato, getPerfil } from '../lib/data';
+import { externalUrl, mapEmbedSrc } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const contato = await getContato();
+const perfil = await getPerfil();
+
+const email = contato.email || perfil.email;
+const endereco = pick(contato, 'endereco', lang) || pick(perfil, 'endereco', lang);
+const comoChegar = pick(contato, 'como_chegar', lang);
+const mapa = mapEmbedSrc(contato.mapa);
+const linkMapa = contato.link_mapa ? externalUrl(contato.link_mapa) : '';
+
+const itens: { icon: IconName; label: string; value: string; href?: string }[] = [];
+if (email) itens.push({ icon: 'mail', label: t('contact.email'), value: email, href: `mailto:${email}` });
+if (contato.telefone)
+  itens.push({ icon: 'phone', label: t('contact.phone'), value: contato.telefone, href: `tel:${contato.telefone.replace(/[^\d+]/g, '')}` });
+const sala = pick(contato, 'sala', lang);
+if (sala) itens.push({ icon: 'building', label: t('contact.office'), value: sala });
+if (endereco) itens.push({ icon: 'pin', label: t('contact.address'), value: endereco });
+const horario = pick(contato, 'horario', lang);
+if (horario) itens.push({ icon: 'clock', label: t('contact.hours'), value: horario });
+
+// Formulário: Formspree, Web3Forms ou, sem configuração, abre o e-mail do visitante.
+const codigo = contato.formulario_codigo.trim();
+let modo: 'email' | 'formspree' | 'web3forms' = 'email';
+let action = email ? `mailto:${email}` : '';
+if (contato.formulario_servico === 'formspree' && codigo) {
+  modo = 'formspree';
+  action = /^https?:\/\//.test(codigo) ? codigo : `https://formspree.io/f/${codigo.replace(/^.*\/f\//, '')}`;
+} else if (contato.formulario_servico === 'web3forms' && codigo) {
+  modo = 'web3forms';
+  action = 'https://api.web3forms.com/submit';
+}
+const mostrarFormulario = Boolean(action);
+const assuntoPadrao = `${t('contact.form.defaultSubject')} — ${perfil.nome_curto || perfil.nome}`;
+const inputClass =
+  'mt-1 block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-stone-900 shadow-sm placeholder:text-stone-400 focus:border-accent-600 focus:ring-2 focus:ring-accent-200 focus:outline-none';
+---
+
+<BaseLayout lang={lang} page="contact" title={t('nav.contact')}>
+  <h1 class="page-title">{t('nav.contact')}</h1>
+  <Prose text={pick(contato, 'introducao', lang)} />
+
+  <div class="mt-10 grid gap-10 md:grid-cols-2">
+    <section id="informacoes" aria-labelledby="titulo-informacoes">
+      <h2 id="titulo-informacoes" class="section-title">{t('contact.info')}</h2>
+      <dl class="space-y-5">
+        {
+          itens.map((i) => (
+            <div class="flex gap-3">
+              <dt class="mt-0.5 shrink-0">
+                <span class="grid size-9 place-items-center rounded-full bg-accent-50 text-accent-700">
+                  <Icon name={i.icon} class="size-4.5" />
+                </span>
+                <span class="sr-only">{i.label}</span>
+              </dt>
+              <dd class="min-w-0">
+                <span class="block text-xs font-semibold tracking-wide text-stone-500 uppercase" aria-hidden="true">
+                  {i.label}
+                </span>
+                {i.href ? (
+                  <a href={i.href} class="link break-words">
+                    {i.value}
+                  </a>
+                ) : (
+                  <span class="whitespace-pre-line text-stone-800">{i.value}</span>
+                )}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    {
+      mostrarFormulario && (
+        <section id="mensagem" aria-labelledby="titulo-mensagem">
+          <h2 id="titulo-mensagem" class="section-title">{t('contact.form')}</h2>
+          <form
+            class="contact-form card space-y-4"
+            action={action}
+            method="post"
+            enctype={modo === 'email' ? 'text/plain' : undefined}
+            data-mode={modo}
+            data-email={email}
+            data-subject={assuntoPadrao}
+            data-sending={t('contact.form.sending')}
+          >
+            {modo === 'web3forms' && (
+              <>
+                <input type="hidden" name="access_key" value={codigo} />
+                <input type="hidden" name="from_name" value={perfil.nome_curto || perfil.nome} />
+                <input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off" />
+              </>
+            )}
+            {modo === 'formspree' && <input type="text" name="_gotcha" class="hidden" style="display:none" tabindex="-1" autocomplete="off" />}
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <label class="block text-sm font-medium text-stone-700">
+                {t('contact.form.name')} <span class="text-red-700" aria-hidden="true">*</span>
+                <input type="text" name="name" required autocomplete="name" class={inputClass} />
+              </label>
+              <label class="block text-sm font-medium text-stone-700">
+                {t('contact.form.email')} <span class="text-red-700" aria-hidden="true">*</span>
+                <input type="email" name="email" required autocomplete="email" class={inputClass} />
+              </label>
+            </div>
+            <label class="block text-sm font-medium text-stone-700">
+              {t('contact.form.subject')}
+              <input type="text" name="subject" class={inputClass} placeholder={assuntoPadrao} />
+            </label>
+            <label class="block text-sm font-medium text-stone-700">
+              {t('contact.form.message')} <span class="text-red-700" aria-hidden="true">*</span>
+              <textarea name="message" required rows="6" class={inputClass}></textarea>
+            </label>
+
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <p class="text-xs text-stone-500">
+                <span class="text-red-700" aria-hidden="true">*</span> {t('contact.form.required')}
+              </p>
+              <button type="submit" class="btn-primary px-5 py-2.5 text-base disabled:cursor-wait disabled:opacity-70">
+                <Icon name="send" class="size-4" />
+                <span class="submit-label">{t('contact.form.send')}</span>
+              </button>
+            </div>
+            {modo === 'email' && <p class="text-xs leading-relaxed text-stone-500">{t('contact.form.mailtoNote')}</p>}
+
+            <p class="form-success hidden rounded-md border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">
+              {t('contact.form.success')}
+            </p>
+            <p class="form-error hidden rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+              {t('contact.form.error')}
+            </p>
+          </form>
+        </section>
+      )
+    }
+  </div>
+
+  {
+    (comoChegar || mapa || linkMapa) && (
+      <section id="como-chegar" class="mt-12" aria-labelledby="titulo-como-chegar">
+        <h2 id="titulo-como-chegar" class="section-title">{t('contact.directions')}</h2>
+        <Prose text={comoChegar} />
+        {mapa && (
+          <div class="mt-6 overflow-hidden rounded-xl border border-stone-200 shadow-sm">
+            <iframe
+              src={mapa}
+              title={t('contact.mapTitle')}
+              class="aspect-[4/3] w-full sm:aspect-[16/9]"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            />
+          </div>
+        )}
+        {linkMapa && (
+          <a href={linkMapa} target="_blank" rel="noopener noreferrer" class="btn-outline mt-4">
+            <Icon name="pin" class="size-4" />
+            {t('contact.openMap')}
+            <span class="sr-only">{t('res.newTab')}</span>
+          </a>
+        )}
+      </section>
+    )
+  }
+</BaseLayout>
+
+<script>
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.contact-form')) {
+    const mode = form.dataset.mode;
+    const ok = form.querySelector<HTMLElement>('.form-success');
+    const fail = form.querySelector<HTMLElement>('.form-error');
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]');
+    const label = form.querySelector<HTMLElement>('.submit-label');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      ok?.classList.add('hidden');
+      fail?.classList.add('hidden');
+      const data = new FormData(form);
+      const subject = String(data.get('subject') || '').trim() || form.dataset.subject || '';
+
+      // Sem serviço configurado: abre o programa de e-mail do visitante com a mensagem pronta.
+      if (mode === 'email') {
+        const body = `${data.get('message')}\n\n— ${data.get('name')} <${data.get('email')}>`;
+        location.href = `mailto:${form.dataset.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        return;
+      }
+
+      data.set('subject', subject);
+      const original = label?.textContent ?? '';
+      if (button) button.disabled = true;
+      if (label) label.textContent = form.dataset.sending ?? '';
+      try {
+        const response = await fetch(form.action, {
+          method: 'POST',
+          body: data,
+          headers: { Accept: 'application/json' },
+        });
+        const json = await response.json().catch(() => ({}));
+        if (!response.ok || json.success === false || json.ok === false) throw new Error('send failed');
+        form.reset();
+        ok?.classList.remove('hidden');
+      } catch {
+        fail?.classList.remove('hidden');
+      } finally {
+        if (button) button.disabled = false;
+        if (label) label.textContent = original;
+      }
+    });
+  }
+</script>

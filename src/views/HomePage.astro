@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Carousel from '../components/Carousel.astro';
+import Prose from '../components/Prose.astro';
+import Icon from '../components/Icon.astro';
+import { pick, useTranslations, type Lang } from '../i18n/ui';
+import { getGaleria, getInicio } from '../lib/data';
+import { externalUrl, formatDate, isExternal, markdownInline, parseDate } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const inicio = await getInicio();
+const galeria = await getGaleria();
+
+const titulo = pick(inicio, 'titulo', lang);
+const texto = pick(inicio, 'texto', lang);
+const destaques = inicio.destaques
+  .filter((d) => d.texto_pt || d.texto_en)
+  .sort((a, b) => (parseDate(b.data)?.getTime() ?? 0) - (parseDate(a.data)?.getTime() ?? 0));
+const fotos = galeria.fotos.map((f) => ({ src: f.imagem, caption: pick(f, 'legenda', lang) }));
+---
+
+<BaseLayout lang={lang} page="home">
+  {titulo && <h1 class="page-title">{titulo}</h1>}
+  <Prose text={texto} class="text-[1.05rem] leading-relaxed" />
+
+  {
+    destaques.length > 0 && (
+      <section id="destaques" class="mt-12" aria-labelledby="titulo-destaques">
+        <h2 id="titulo-destaques" class="section-title">
+          {t('home.news')}
+        </h2>
+        <ul class="space-y-4">
+          {destaques.map((d) => {
+            const link = d.link ? externalUrl(d.link) : '';
+            return (
+              <li class="flex gap-4 rounded-lg border-l-4 border-accent-600 bg-white py-3 pr-4 pl-4 shadow-sm ring-1 ring-stone-200">
+                <div class="min-w-0 flex-1">
+                  {d.data && parseDate(d.data) && (
+                    <time datetime={d.data.slice(0, 10)} class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-accent-800 uppercase">
+                      <Icon name="calendar" class="size-3.5" />
+                      {formatDate(d.data, lang)}
+                    </time>
+                  )}
+                  <p class="mt-1 leading-relaxed text-stone-700" set:html={markdownInline(pick(d, 'texto', lang))} />
+                  {link && (
+                    <a
+                      href={link}
+                      class="link mt-1.5 inline-flex items-center gap-1 text-sm font-medium"
+                      target={isExternal(link) ? '_blank' : undefined}
+                      rel={isExternal(link) ? 'noopener noreferrer' : undefined}
+                    >
+                      {t('home.readMore')}
+                      <Icon name={isExternal(link) ? 'external' : 'right'} class="size-3.5" />
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  {
+    fotos.some((f) => f.src) && (
+      <section id="galeria" class="mt-12" aria-labelledby="titulo-galeria">
+        <h2 id="titulo-galeria" class="section-title">
+          {t('home.gallery')}
+        </h2>
+        <Carousel lang={lang} photos={fotos} />
+      </section>
+    )
+  }
+</BaseLayout>

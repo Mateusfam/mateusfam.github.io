@@ -1,0 +1,26 @@
+{
+  "titulo_pt": "Bem-vindos!",
+  "titulo_en": "Welcome!",
+  "texto_pt": "Sou professora do **Departamento de Física da Universidade Federal Exemplo**, onde coordeno o Grupo de Cosmologia e Gravitação. Minha pesquisa busca entender a **expansão acelerada do Universo** e a formação das grandes estruturas cósmicas, combinando modelos teóricos com dados de levantamentos de galáxias e da radiação cósmica de fundo.\n\nNesta página você encontra minhas [linhas de pesquisa e publicações](/pesquisa/), informações sobre o [grupo de estudantes](/estudantes/) e os [materiais das disciplinas](/ensino/) que leciono.\n\nEstudantes interessados em iniciação científica, mestrado ou doutorado são bem-vindos a [entrar em contato](/contato/).",
+  "texto_en": "I am a professor at the **Department of Physics of the Federal University of Exemplo**, where I lead the Cosmology and Gravitation Group. My research aims to understand the **accelerated expansion of the Universe** and the formation of large-scale cosmic structures, combining theoretical models with data from galaxy surveys and the cosmic microwave background.\n\nOn this website you will find my [research interests and publications](/en/research/), information about my [students](/en/students/) and the [course materials](/en/teaching/) for the classes I teach.\n\nProspective undergraduate and graduate students are welcome to [get in touch](/en/contact/).",
+  "destaques": [
+    {
+      "data": "2026-11-28",
+      "texto_pt": "Novo artigo aceito na **Physical Review D** sobre vínculos à energia escura dinâmica.",
+      "texto_en": "New paper accepted in **Physical Review D** on constraints on dynamical dark energy.",
+      "link": "/pesquisa/#publicacoes"
+    },
+    {
+      "data": "2026-10-15",
+      "texto_pt": "Inscrições abertas para **iniciação científica** em 2027. Envie seu histórico e uma breve carta de interesse.",
+      "texto_en": "Applications are open for **undergraduate research** positions in 2027. Send your transcript and a short cover letter.",
+      "link": "/contato/"
+    },
+    {
+      "data": "2026-09-03",
+      "texto_pt": "Parabéns à Mariana Costa pela defesa de doutorado!",
+      "texto_en": "Congratulations to Mariana Costa on her successful PhD defense!",
+      "link": ""
+    }
+  ]
+}

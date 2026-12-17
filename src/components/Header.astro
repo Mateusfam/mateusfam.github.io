@@ -1,0 +1,112 @@
+---
+/**
+ * Barra superior: menu principal e seletor de idioma PT | EN.
+ * O seletor leva para a mesma página no outro idioma, mantendo a seção
+ * (âncora #) em que o visitante estava, e guarda a escolha no navegador.
+ */
+import { LANGS, NAV_ORDER, ROUTES, useTranslations, type Lang, type PageKey } from '../i18n/ui';
+import { url } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+  page?: PageKey;
+  siteName: string;
+}
+
+const { lang, page, siteName } = Astro.props;
+const t = useTranslations(lang);
+const altHref = (l: Lang) => url(ROUTES[page ?? 'home'][l]);
+---
+
+<header class="sticky top-0 z-20 border-b border-stone-200 bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/75">
+  <div class="mx-auto flex max-w-4xl items-center gap-3 px-5 sm:px-8">
+    <a href={url(ROUTES.home[lang])} class="truncate py-3 font-serif text-base font-semibold text-stone-900 lg:hidden">
+      {siteName}
+    </a>
+
+    <nav aria-label={t('nav.main')} class="hidden min-w-0 flex-1 lg:block">
+      <ul class="flex gap-1">
+        {
+          NAV_ORDER.map((key) => (
+            <li>
+              <a
+                href={url(ROUTES[key][lang])}
+                aria-current={key === page ? 'page' : undefined}
+                class:list={[
+                  'relative block px-3 py-4 text-[0.95rem] font-medium transition-colors',
+                  key === page
+                    ? 'text-accent-800 after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-accent-700'
+                    : 'text-stone-600 hover:text-stone-900',
+                ]}
+              >
+                {t(`nav.${key}`)}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex shrink-0 items-center rounded-md border border-stone-300 bg-white p-0.5 text-sm font-semibold" role="group" aria-label={t('lang.label')}>
+      {
+        LANGS.map((l) =>
+          l === lang ? (
+            <span class="rounded bg-accent-700 px-2.5 py-1 text-white" aria-current="true" lang={l === 'pt' ? 'pt-BR' : 'en'}>
+              <span aria-hidden="true">{l.toUpperCase()}</span>
+              <span class="sr-only">{t(`lang.${l}`)}</span>
+            </span>
+          ) : (
+            <a
+              href={altHref(l)}
+              hreflang={l === 'pt' ? 'pt-BR' : 'en'}
+              lang={l === 'pt' ? 'pt-BR' : 'en'}
+              data-set-lang={l}
+              class="rounded px-2.5 py-1 text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+            >
+              <span aria-hidden="true">{l.toUpperCase()}</span>
+              <span class="sr-only">
+                {useTranslations(l)('lang.switchTo')} {useTranslations(l)(`lang.${l}`)}
+              </span>
+            </a>
+          ),
+        )
+      }
+    </div>
+  </div>
+
+  <!-- Menu no celular: uma linha rolável, sem precisar de botão -->
+  <nav aria-label={t('nav.main')} class="border-t border-stone-200/70 lg:hidden">
+    <ul class="mx-auto flex max-w-4xl overflow-x-auto px-2 [scrollbar-width:none] sm:justify-start sm:gap-1 sm:px-6">
+      {
+        NAV_ORDER.map((key) => (
+          <li class="shrink-0">
+            <a
+              href={url(ROUTES[key][lang])}
+              aria-current={key === page ? 'page' : undefined}
+              class:list={[
+                'block border-b-2 px-2 py-2.5 text-sm font-medium whitespace-nowrap sm:px-2.5',
+                key === page ? 'border-accent-700 text-accent-800' : 'border-transparent text-stone-600',
+              ]}
+            >
+              {t(`nav.${key}`)}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+</header>
+
+<script>
+  // Guarda o idioma escolhido e mantém a seção atual (#âncora) ao trocar de idioma.
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-set-lang]')) {
+    a.addEventListener('click', () => {
+      try {
+        localStorage.setItem('site-lang', a.dataset.setLang ?? 'pt');
+      } catch {
+        /* navegação privada: segue sem salvar */
+      }
+      if (location.hash) a.href = a.href.split('#')[0] + location.hash;
+    });
+  }
+</script>

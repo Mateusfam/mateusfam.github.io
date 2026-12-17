@@ -1,0 +1,28 @@
+{
+  "codigo": "FIS5710",
+  "nome_pt": "Cosmologia",
+  "nome_en": "Cosmology",
+  "nivel": "pos",
+  "semestre": "2026/2",
+  "atual": true,
+  "descricao_pt": "Universo homogêneo e isotrópico, história térmica, nucleossíntese primordial, radiação cósmica de fundo e perturbações cosmológicas.",
+  "descricao_en": "Homogeneous and isotropic universe, thermal history, primordial nucleosynthesis, cosmic microwave background and cosmological perturbations.",
+  "materiais": [
+    {
+      "titulo_pt": "Notas de aula — Capítulo 1: a métrica FLRW",
+      "titulo_en": "Lecture notes — Chapter 1: the FLRW metric",
+      "tipo": "notas",
+      "data": "2026-08-12",
+      "arquivo": "",
+      "drive": "https://drive.google.com/"
+    },
+    {
+      "titulo_pt": "Lista 1 — Distâncias cosmológicas",
+      "titulo_en": "Problem set 1 — Cosmological distances",
+      "tipo": "lista",
+      "data": "2026-08-26",
+      "arquivo": "",
+      "drive": "https://drive.google.com/"
+    }
+  ]
+}

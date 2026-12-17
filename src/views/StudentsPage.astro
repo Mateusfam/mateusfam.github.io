@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Prose from '../components/Prose.astro';
+import Icon, { type IconName } from '../components/Icon.astro';
+import { CATEGORIAS_ESTUDANTE } from '../content.config';
+import { pick, useTranslations, type Lang, type UIKey } from '../i18n/ui';
+import { getEstudantes, getPaginaEstudantes } from '../lib/data';
+import { externalUrl, initials, linkKind, url } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const pagina = await getPaginaEstudantes();
+const estudantes = await getEstudantes();
+
+const grupos = CATEGORIAS_ESTUDANTE.map((cat) => ({
+  cat,
+  itens: estudantes.filter((s) => s.categoria === cat),
+})).filter((g) => g.itens.length > 0);
+
+function periodo(inicio: number | null, fim: number | null, egresso: boolean) {
+  if (!inicio && !fim) return '';
+  if (inicio && fim) return inicio === fim ? String(inicio) : `${inicio}–${fim}`;
+  if (inicio) return egresso ? String(inicio) : `${inicio}–${t('students.present')}`;
+  return String(fim);
+}
+
+function linkInfo(href: string): { label: string; icon: IconName } {
+  const map: Partial<Record<ReturnType<typeof linkKind>, [UIKey, IconName]>> = {
+    lattes: ['students.lattes', 'lattes'],
+    github: ['students.github', 'github'],
+  };
+  const [key, icon] = map[linkKind(href)] ?? (['students.website', 'globe'] as [UIKey, IconName]);
+  return { label: t(key), icon };
+}
+---
+
+<BaseLayout lang={lang} page="students" title={t('nav.students')}>
+  <h1 class="page-title">{t('nav.students')}</h1>
+  <Prose text={pick(pagina, 'introducao', lang)} />
+
+  {grupos.length === 0 && <p class="mt-8 text-stone-500 italic">{t('students.empty')}</p>}
+
+  {
+    grupos.map(({ cat, itens }) => (
+      <section id={cat} class="mt-12" aria-labelledby={`titulo-${cat}`}>
+        <h2 id={`titulo-${cat}`} class="section-title">
+          {t(`students.cat.${cat}`)}
+        </h2>
+        <ul class="grid gap-4 sm:grid-cols-2">
+          {itens.map((s) => {
+            const egresso = s.categoria === 'egresso';
+            const projeto = pick(s, 'projeto', lang);
+            const posicao = pick(s, 'posicao_atual', lang);
+            const per = periodo(s.ano_inicio, s.ano_fim, egresso);
+            const link = s.link ? externalUrl(s.link) : '';
+            const info = link ? linkInfo(link) : null;
+            return (
+              <li class="flex gap-4 rounded-xl border border-stone-200 bg-white p-4 shadow-sm">
+                {s.foto ? (
+                  <img
+                    src={url(s.foto)}
+                    alt=""
+                    width="80"
+                    height="80"
+                    class="size-16 shrink-0 rounded-full object-cover ring-1 ring-stone-200 sm:size-20"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <div
+                    class="grid size-16 shrink-0 place-items-center rounded-full bg-accent-50 font-serif text-lg font-semibold text-accent-800 ring-1 ring-stone-200 sm:size-20 sm:text-xl"
+                    aria-hidden="true"
+                  >
+                    {initials(s.nome)}
+                  </div>
+                )}
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-serif text-base leading-snug font-semibold text-stone-900 sm:text-lg">{s.nome}</h3>
+                  <p class="mt-0.5 text-xs text-stone-500">
+                    {egresso && s.nivel_egresso && <span>{t(`students.level.${s.nivel_egresso}`)}</span>}
+                    {egresso && s.nivel_egresso && per && ' · '}
+                    {per}
+                  </p>
+                  {projeto && (
+                    <p class="mt-2 text-sm leading-relaxed text-stone-700">
+                      <span class="sr-only">{t('students.project')}: </span>
+                      {projeto}
+                    </p>
+                  )}
+                  {egresso && posicao && (
+                    <p class="mt-2 text-sm text-stone-700">
+                      <span class="font-medium text-stone-900">{t('students.now')}:</span> {posicao}
+                    </p>
+                  )}
+                  {info && (
+                    <a href={link} target="_blank" rel="noopener noreferrer" class="link mt-2 inline-flex items-center gap-1.5 text-sm font-medium">
+                      <Icon name={info.icon} class="size-4" />
+                      {info.label}
+                      <span class="sr-only">{t('res.newTab')}</span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</BaseLayout>

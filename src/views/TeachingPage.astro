@@ -1,0 +1,92 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Prose from '../components/Prose.astro';
+import ResourceButtons from '../components/ResourceButtons.astro';
+import Icon from '../components/Icon.astro';
+import { pick, useTranslations, type Lang } from '../i18n/ui';
+import { getDisciplinas, getPaginaEnsino } from '../lib/data';
+import { formatDate, parseDate } from '../lib/utils';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = useTranslations(lang);
+const pagina = await getPaginaEnsino();
+const disciplinas = await getDisciplinas();
+
+const niveis = (['graduacao', 'pos'] as const)
+  .map((nivel) => ({ nivel, itens: disciplinas.filter((d) => d.nivel === nivel) }))
+  .filter((g) => g.itens.length > 0);
+---
+
+<BaseLayout lang={lang} page="teaching" title={t('nav.teaching')}>
+  <h1 class="page-title">{t('nav.teaching')}</h1>
+  <Prose text={pick(pagina, 'introducao', lang)} />
+
+  {disciplinas.length === 0 && <p class="mt-8 text-stone-500 italic">{t('teaching.empty')}</p>}
+
+  {
+    niveis.map(({ nivel, itens }) => (
+      <section id={nivel} class="mt-12" aria-labelledby={`titulo-${nivel}`}>
+        <h2 id={`titulo-${nivel}`} class="section-title">
+          {t(`teaching.${nivel}`)}
+        </h2>
+        <div class="space-y-4">
+          {itens.map((d) => {
+            const materiais = d.materiais.filter((m) => m.titulo_pt || m.titulo_en || m.arquivo || m.drive);
+            return (
+              <details class="group overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm" open={d.atual}>
+                <summary class="flex cursor-pointer list-none items-start gap-3 p-5 select-none hover:bg-stone-50 sm:p-6 [&::-webkit-details-marker]:hidden">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      {d.codigo && <span class="font-mono text-xs font-medium text-stone-500">{d.codigo}</span>}
+                      {d.semestre && <span class="badge">{d.semestre}</span>}
+                      {d.atual && (
+                        <span class="badge border-accent-200 bg-accent-50 text-accent-800">{t('teaching.current')}</span>
+                      )}
+                    </div>
+                    <h3 class="mt-1.5 font-serif text-lg leading-snug font-semibold text-stone-900 sm:text-xl">{pick(d, 'nome', lang)}</h3>
+                  </div>
+                  <Icon name="down" class="mt-1 size-5 shrink-0 text-stone-400 transition-transform group-open:rotate-180" />
+                </summary>
+
+                <div class="border-t border-stone-100 px-5 pt-4 pb-6 sm:px-6">
+                  <Prose text={pick(d, 'descricao', lang)} class="prose-sm text-stone-600" />
+
+                  <h4 class="mt-5 mb-3 text-sm font-semibold tracking-wide text-stone-500 uppercase">{t('teaching.materials')}</h4>
+                  {materiais.length === 0 ? (
+                    <p class="text-sm text-stone-500 italic">{t('teaching.noMaterials')}</p>
+                  ) : (
+                    <ul class="divide-y divide-stone-100 rounded-lg border border-stone-200">
+                      {materiais.map((m) => (
+                        <li class="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div class="min-w-0">
+                            <p class="font-medium text-stone-800">{pick(m, 'titulo', lang)}</p>
+                            <p class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-stone-500">
+                              <span>{t(`teaching.type.${m.tipo}`)}</span>
+                              {m.data && parseDate(m.data) && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <time datetime={m.data.slice(0, 10)}>{formatDate(m.data, lang, 'short')}</time>
+                                </>
+                              )}
+                            </p>
+                          </div>
+                          <div class="shrink-0">
+                            <ResourceButtons lang={lang} file={m.arquivo} drive={m.drive} size="xs" showEmpty />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </section>
+    ))
+  }
+</BaseLayout>

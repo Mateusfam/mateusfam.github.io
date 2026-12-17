@@ -1,0 +1,170 @@
+---
+/**
+ * Barra lateral com o perfil do professor.
+ * - Computador: fixa à esquerda, sempre visível.
+ * - Celular: aparece no topo da página, com botão para recolher/expandir.
+ */
+import Icon, { type IconName } from './Icon.astro';
+import { pick, useTranslations, type Lang, type UIKey } from '../i18n/ui';
+import { externalUrl, initials, url } from '../lib/utils';
+import type { getPerfil } from '../lib/data';
+
+interface Props {
+  lang: Lang;
+  perfil: Awaited<ReturnType<typeof getPerfil>>;
+  /** Começar com o perfil aberto no celular (página inicial). */
+  expanded?: boolean;
+}
+
+const { lang, perfil, expanded = false } = Astro.props;
+const t = useTranslations(lang);
+
+const nome = perfil.nome || perfil.nome_curto;
+const cargo = pick(perfil, 'cargo', lang);
+const departamento = pick(perfil, 'departamento', lang);
+const instituicao = pick(perfil, 'instituicao', lang);
+const endereco = pick(perfil, 'endereco', lang);
+const cv = pick(perfil, 'cv', lang);
+
+const iconLinks: { href: string; label: string; icon: IconName }[] = [];
+const add = (value: string, key: UIKey, icon: IconName) => {
+  if (value) iconLinks.push({ href: externalUrl(value), label: t(key), icon });
+};
+if (perfil.email) iconLinks.push({ href: `mailto:${perfil.email}`, label: `${t('profile.email')}: ${perfil.email}`, icon: 'mail' });
+add(perfil.lattes, 'profile.lattes', 'lattes');
+add(perfil.orcid, 'profile.orcid', 'orcid');
+add(perfil.scholar, 'profile.scholar', 'scholar');
+add(perfil.arxiv, 'profile.arxiv', 'arxiv');
+add(perfil.inspire, 'profile.inspire', 'inspire');
+add(perfil.github, 'profile.github', 'github');
+const outros = perfil.outros_links.filter((l) => l.url);
+const outroIcone = (u: string): IconName =>
+  /researchgate/i.test(u) ? 'researchgate' : /youtube|youtu\.be/i.test(u) ? 'youtube' : /github/i.test(u) ? 'github' : 'globe';
+---
+
+<aside
+  id="perfil"
+  class="border-b border-stone-200 bg-white lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:w-72 lg:overflow-y-auto lg:border-r lg:border-b-0 xl:w-80"
+  aria-label={t('profile.links')}
+>
+  <div class="mx-auto max-w-3xl px-5 py-5 lg:px-7 lg:py-10">
+    <!-- Cabeçalho do perfil: foto, nome e cargo (sempre visível) -->
+    <div class="flex items-center gap-4 lg:flex-col lg:items-center lg:text-center">
+      {
+        perfil.foto ? (
+          <img
+            src={url(perfil.foto)}
+            alt={`${t('profile.photoAlt')} ${nome}`}
+            width="176"
+            height="176"
+            class="size-20 shrink-0 rounded-full object-cover ring-1 ring-stone-200 sm:size-24 lg:size-44"
+          />
+        ) : (
+          <div
+            class="grid size-20 shrink-0 place-items-center rounded-full bg-accent-50 font-serif text-2xl font-semibold text-accent-800 ring-1 ring-stone-200 sm:size-24 lg:size-44 lg:text-5xl"
+            aria-hidden="true"
+          >
+            {initials(nome)}
+          </div>
+        )
+      }
+      <div class="min-w-0 flex-1 lg:mt-5">
+        <p class="font-serif text-xl leading-tight font-semibold text-stone-900 lg:text-2xl">{nome}</p>
+        {cargo && <p class="mt-1 text-sm font-medium text-accent-800">{cargo}</p>}
+        {instituicao && <p class="mt-0.5 text-sm text-stone-600 lg:hidden">{instituicao}</p>}
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="profile-toggle mt-4 flex w-full items-center justify-center gap-1.5 rounded-md border border-stone-200 py-1.5 text-sm text-stone-600 hover:bg-stone-50 lg:hidden"
+      aria-controls="perfil-detalhes"
+      aria-expanded={expanded ? 'true' : 'false'}
+      data-label-show={t('profile.show')}
+      data-label-hide={t('profile.hide')}
+    >
+      <span class="profile-toggle-label">{expanded ? t('profile.hide') : t('profile.show')}</span>
+      <Icon name="down" class="profile-toggle-icon size-4 transition-transform" />
+    </button>
+
+    <!-- Detalhes: recolhíveis no celular, sempre visíveis no computador -->
+    <div id="perfil-detalhes" class:list={['profile-details mt-5 lg:mt-6 lg:block', !expanded && 'hidden']}>
+      <div class="space-y-1 text-sm text-stone-600 lg:text-center">
+        {departamento && <p>{departamento}</p>}
+        {instituicao && <p class="hidden font-medium text-stone-700 lg:block">{instituicao}</p>}
+      </div>
+
+      {
+        endereco && (
+          <address class="mt-4 flex gap-2 text-sm leading-relaxed text-stone-600 not-italic lg:justify-center lg:text-center">
+            <Icon name="pin" class="mt-0.5 size-4 shrink-0 text-stone-400 lg:hidden" />
+            <span class="whitespace-pre-line">{endereco}</span>
+          </address>
+        )
+      }
+
+      {
+        cv && (
+          <a href={url(cv)} target="_blank" rel="noopener" class="btn-primary mt-6 w-full justify-center py-2.5 text-base">
+            <Icon name="download" class="size-5" />
+            {t('profile.cv')}
+          </a>
+        )
+      }
+
+      {
+        iconLinks.length > 0 && (
+          <ul class="mt-6 flex flex-wrap justify-start gap-2 lg:justify-center" aria-label={t('profile.links')}>
+            {iconLinks.map((l) => (
+              <li>
+                <a
+                  href={l.href}
+                  target={l.href.startsWith('mailto:') ? undefined : '_blank'}
+                  rel="noopener noreferrer"
+                  title={l.label}
+                  aria-label={l.label}
+                  class="grid size-10 place-items-center rounded-full border border-stone-200 bg-white text-stone-600 transition-colors hover:border-accent-600 hover:bg-accent-50 hover:text-accent-700"
+                >
+                  <Icon name={l.icon} class="size-5" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+
+      {
+        outros.length > 0 && (
+          <ul class="mt-4 space-y-1.5 text-sm lg:text-center">
+            {outros.map((l) => (
+              <li>
+                <a href={externalUrl(l.url)} target="_blank" rel="noopener noreferrer" class="link inline-flex items-center gap-1.5">
+                  <Icon name={outroIcone(l.url)} class="size-4" />
+                  {l.nome || l.url}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </div>
+</aside>
+
+<noscript><style>.profile-details { display: block !important; } .profile-toggle { display: none !important; }</style></noscript>
+
+<script>
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('.profile-toggle')) {
+    const panel = document.getElementById(btn.getAttribute('aria-controls') ?? '');
+    const label = btn.querySelector('.profile-toggle-label');
+    const icon = btn.querySelector('.profile-toggle-icon');
+    const sync = (open: boolean) => {
+      btn.setAttribute('aria-expanded', String(open));
+      panel?.classList.toggle('hidden', !open);
+      if (label) label.textContent = open ? btn.dataset.labelHide ?? '' : btn.dataset.labelShow ?? '';
+      icon?.classList.toggle('rotate-180', open);
+    };
+    sync(btn.getAttribute('aria-expanded') === 'true');
+    btn.addEventListener('click', () => sync(btn.getAttribute('aria-expanded') !== 'true'));
+  }
+</script>

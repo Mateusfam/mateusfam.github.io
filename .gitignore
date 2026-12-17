@@ -1,0 +1,13 @@
+# Arquivos gerados automaticamente (não envie para o GitHub)
+node_modules/
+dist/
+.astro/
+
+# Arquivos de sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+.env
+.env.*
